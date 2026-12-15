@@ -1,30 +1,18 @@
+import msvcrt
 import random
 from pynput import keyboard
 from pathlib import Path
-import keyboard
+import keyboard as bb
 import time
 import os
 import json
 from game_data import items, check_dataplayerjson
 dataplayer = check_dataplayerjson()
-
-def loadgame():
-    print("\x1b[10A\r\x1b[J", end="")
-    DP_file = input("enter the name of the game you want to load")
-    DP_file = Path("./saved_games_f/" + DP_file)
-    if str(DP_file)[-5:] != ".json":
-        DP_file = Path(str(DP_file) + ".json")
-    dataplayer = get_data(namedatafile=DP_file)
-    return dataplayer
-
-def savegame(dataplayer):
-    print("\x1b[10A\r\x1b[J", end="")
-    DP_file = input("enter a name for this game please:\n")
-    DP_file = Path("./saved_games_f/" + DP_file)
-    if str(DP_file)[-5:] != ".json":
-        DP_file = Path(str(DP_file) + ".json")
-
-    save_data(namedatafile=DP_file,savedata=dataplayer)
+position = 0
+max_posit = 0
+enter_was_pressed = False
+esc_was_pressed = False 
+e_was_pressed = False 
 
 def get_data(namedatafile):
     with open(namedatafile, "r") as file:
@@ -36,20 +24,101 @@ def save_data(namedatafile, savedata):
         json.dump(savedata, file)
     return
 
-#funciones que no importan mucho
-#---------------------------------------------------------------------------------------
+def loadgame():
+    print("\x1b[10A\r\x1b[J", end="")
+    while msvcrt.kbhit():
+        msvcrt.getch()
+    
+    time.sleep(0.2)
+    DP_file = input("enter the name of the game you want to load (or enter \"exit\" to quit):\n")
+    if DP_file.lower() == "exit":
+        return
+    DP_file = Path("./saved_games_f/" + DP_file)
+    if str(DP_file)[-5:] != ".json":
+        DP_file = Path(str(DP_file) + ".json")
+    dataplayer = get_data(namedatafile=DP_file)
+    return dataplayer
+
+def savegame(dataplayer):
+    print("\x1b[10A\r\x1b[J", end="")
+    while msvcrt.kbhit():
+        msvcrt.getch()
+    
+    time.sleep(0.2)
+    DP_file = input("enter a name for this game please (or enter \"exit\" to quit):\n")
+    if DP_file.lower() == "exit":
+        return 
+    DP_file = Path("./saved_games_f/" + DP_file)
+    if str(DP_file)[-5:] != ".json":
+        DP_file = Path(str(DP_file) + ".json")
+
+    save_data(namedatafile=DP_file,savedata=dataplayer)
+    return
+
+# ! funciones que no importan mucho
+# * ---------------------------------------------------------------------------------------
 def reprice(weapon_stats, potion_effects):
     #aqui falta la logica de como los tienderos van a cambiar el precio de las armas
     #segun las tiendas
     return
     
 def accept():
+    global enter_was_pressed
+
     while True:
-        confirt = keyboard.read_key().lower()
+        listener()
+        
+        if enter_was_pressed:
+            enter_was_pressed = False
+            return    
+        
+# * ----------------------------------------------------------------------------------------
+
+def listener():
+    listener = keyboard.Listener(
+        on_press=menu_wrapping_and_selection
+    )
+    listener.start()
+    listener.join()
     
-        if confirt == "enter":
-            return
-#----------------------------------------------------------------------------------------
+def menu_wrapping_and_selection(key):
+    global position
+    global enter_was_pressed
+    global esc_was_pressed
+    global e_was_pressed
+    global max_posit
+
+    if key == keyboard.Key.right:
+        if position == max_posit:
+            position = 0
+        else:
+            position += 1
+    elif key == keyboard.Key.left:
+        if position == 0:
+            position = max_posit
+        else:
+            position -= 1
+    
+    elif key == keyboard.Key.enter:
+        while msvcrt.kbhit():
+            msvcrt.getch()
+        enter_was_pressed = True
+        return False
+
+    elif key == keyboard.Key.esc:
+        while msvcrt.kbhit():
+            msvcrt.getch()
+        esc_was_pressed = True 
+        return False 
+
+    elif key == keyboard.KeyCode.from_char("e") or key == keyboard.KeyCode.from_char("E"):
+        while msvcrt.kbhit():
+            msvcrt.getch()
+        e_was_pressed = True
+        return False
+    
+    return False 
+ 
 def description_of_items(item, items):
     print("\x1b[10A\r\x1b[J", end="")
     
@@ -89,34 +158,39 @@ def description_of_items(item, items):
     # ? falta desarrollo
 
 def main_store(dataplayer, items):
+    global enter_was_pressed
+    global esc_was_pressed
+    global e_was_pressed
+    global position 
+    global max_posit 
+
+    commodity = [
+    "Baby staff",
+    "Spoon",
+    "Killdragons sword",
+    "Leaf",
+    "Small healing potion",
+    "Little pencil"
+    ]
 
     while True:
-        
-        commodity = [
-        "Baby staff",
-        "Spoon",
-        "Killdragons sword",
-        "Leaf",
-        "Small healing potion",
-        "Little pencil"
-        ]
-        
+
+        max_posit = len(commodity) - 1
+        position = 0
+
         brand0 = "*"
         brand1 = ""
         brand2 = ""
         brand3 = ""
         brand4 = ""
         brand5 = ""
-        brands = [brand0,brand1,brand2,brand3,brand4,brand5]
-        position = 0
-        
+        brand6 = ""
+        brands = [brand0,brand1,brand2,brand3,brand4,brand5,brand6]
+
         time.sleep(0.1)
-        while True:
-            
-            for d in commodity:
-                if d in dataplayer["weapons"]:
-                    d = "not available"
-            
+        
+        while len(brands) > 2:
+
             for index, brand in enumerate(brands):
                 brands[index] = ""
                 if index == position:
@@ -127,149 +201,148 @@ def main_store(dataplayer, items):
             print(f"hello {dataplayer["name"]} this is the store")
             print( "¡¡¡please, choose your purchase!!!, or else press Esc for go to the main menu...\n" \
                   f"{brands[0]}[{commodity[0]}]  {brands[1]}[{commodity[1]}]  {brands[2]}[{commodity[2]}]\n" \
-                  f"{brands[3]}[{commodity[3]}]  {brands[4]}[{commodity[4]}]  {brands[5]}[{commodity[5]}]")
+                  f"{brands[3]}[{commodity[3]}]  {brands[4]}[{commodity[4]}]  {brands[5]}[{commodity[5]}]")     
 
-            time.sleep(0.2)
-            choose = keyboard.read_key()
-            
-            if choose == "esc":
-                return
+            listener()
 
-            elif choose == "flecha izquierda":
-                if position != 0:
-                    position -= 1
-                else:
-                    position = 5
+            if esc_was_pressed:
+                esc_was_pressed = False 
+                return 
 
-            elif choose == "flecha derecha":
-                if position != 5:
-                    position += 1
-                else:
-                    position = 0
+            elif e_was_pressed:
+               e_was_pressed = False 
+               description_of_items(commodity[position],items)
+               time.sleep(0.1)
 
-            elif choose == "flecha arriba":
-                if position != 0:
-                    position = 0
+            elif enter_was_pressed:
+                enter_was_pressed = False
+                # ! guardare el valor de la variable position usada para ubicar el elemento de la tienda que se eligio 
+                # ! para comprar en una variable llamada selected, y que asi el cambio en la variable position no
+                # ! afecte la compra
+                selected = position 
+                position = 0 
 
-            elif choose == "flecha abajo":
-                if position != 3:
-                    position = 3
 
-            elif choose == "e":
-                description_of_items(commodity[position],items)
-                time.sleep(0.1)
-
-            elif choose == "enter":
-        #resumen para miguel del futuro: decidi que el precio de las armas iba a ser un valor estatico en todas las tiendas
-        #del mardito juego y que las tiendas le iban a subir o bajar porcentualmente el precio base a las marditas cosas, tambien 
-        #que todas las armas de el juego iban a estar en weapon_stats y potion_effects
- #----------------------------------------------------------------------------------------------------
-                if commodity[position] in items["weapon_stats"]["long_range"]:
-                    price = items["weapon_stats"]["long_range"][commodity[position]]["attributes"]["price"]
-                elif commodity[position] in items["weapon_stats"]["low_range"]:
-                    price = items["weapon_stats"]["low_range"][commodity[position]]["attributes"]["price"]
-                elif commodity[position] in items["potion_effects"]["health potions"]:
-                    price = items["potion_effects"]["health potions"][commodity[position]]["attributes"]["price"]
-#---------------------------------------------------------------------------------------------------
+# * resumen para yo del futuro: decidi que el precio de las armas iba a ser un valor estatico en todas las tiendas
+# * del mardito juego y que las tiendas le iban a subir o bajar porcentualmente el precio base a las marditas cosas, tambien 
+# * que todas las armas y pociones de el juego iban a estar en items
+#--------------------------------------------------------------------------------------------------------------------------------
+                if commodity[selected] in items["weapon_stats"]["long_range"]:
+                    price = items["weapon_stats"]["long_range"][commodity[selected]]["attributes"]["price"]
+                elif commodity[selected] in items["weapon_stats"]["low_range"]:
+                    price = items["weapon_stats"]["low_range"][commodity[selected]]["attributes"]["price"]
+                elif commodity[selected] in items["potion_effects"]["health potions"]:
+                    price = items["potion_effects"]["health potions"][commodity[selected]]["attributes"]["price"]
+#--------------------------------------------------------------------------------------------------------------------------------
                 time.sleep(0.2)
-                brandL = "*"
-                brandR = ""
+                brand0 = "*"
+                brand1 = ""
+                brands = [brand0, brand1]
+                max_posit = 1
+
                 while True:
+
+                    for index, brand in enumerate(brands):
+                        brands[index] = ""
+                        if index == position:
+                            m_ind = index
+                    brands[m_ind] = "*"
+
                     print("\x1b[10A\r\x1b[J", end="")
-                    print(f"its price is {price} rublons, do you really want buy {commodity[position]}?         rublons:{dataplayer["rublons"]}" 
+                    print(f"its price is {price} rublons, do you really want buy {commodity[selected]}?         rublons:{dataplayer["rublons"]}" 
                         "\n(press \"E\" to see the attributes)\n" \
-                        f"{brandL}yes  {brandR}no") 
-
+                        f"{brands[0]}yes  {brands[1]}no") 
                     time.sleep(0.2)           
-                    key = keyboard.read_key().lower()
 
-                    if key == "flecha derecha":
-                        brandL = ""
-                        brandR = "*"
-            
-                    elif key == "flecha izquierda":
-                        brandR = ""
-                        brandL = "*"
+                    listener()
 
-                    elif key == "e":
-                        description_of_items(commodity[position],items)
+                    if e_was_pressed:
+                        e_was_pressed = False
+                        description_of_items(commodity[selected],items)
                         time.sleep(0.1)
-                    
-                    elif key == "enter" and brandR == "*":
-                        break
 
-                    elif key == "enter" and brandL == "*":
+                    elif enter_was_pressed and position == 0:
+                        enter_was_pressed = False
+
                         print("\x1b[10A\r\x1b[J", end="")
                         time.sleep(0.2)
                         if dataplayer["rublons"] >= price: 
                             dataplayer["rublons"] -= price
-                            
-                            if commodity[position] in items["weapon_stats"]["long_range"] or commodity[position] in items["weapon_stats"]["low_range"]:
-                                dataplayer["weapons"].append(commodity[position])
 
+                            if commodity[selected] in items["weapon_stats"]["long_range"] or commodity[selected] in items["weapon_stats"]["low_range"]:
+                                dataplayer["weapons"].append(commodity[selected])
                             else:
-                                dataplayer["potions"].append(commodity[position])
-                            
+                                dataplayer["potions"].append(commodity[selected])
+
                             print("x1b[10A\r\x1b[J", end="")
                             print("your item has been purchase✅​\n*ok")
                             accept() 
-
                         else:
                             print("x1b[10A\r\x1b[J", end="")
                             print("you dont have enough rublons for buy this item, you are an egg mother\n*ok ")
                             accept()
-                            
+
+                    elif enter_was_pressed and position == 1:
+                        enter_was_pressed = False 
+                        break
+                        
 def start(dataplayer,items):
+    global position
+    global enter_was_pressed
+    global max_posit
+    max_posit = 3
+    position = 0 
 
     os.system("clear")
-
-    position = 0
-    brand0 = "*"
-    brand1 = ""
-    brand2 = ""
+    brand1 = "*"
+    brand2 = ""    
     brand3 = ""
-    brands = [brand0, brand1, brand2, brand3]
-    
-    while True:        
+    brand4 = ""
+    brands = [brand1,brand2,brand3,brand4]
+
+    while True:      
         
         for index, brand in enumerate(brands):
             brands[index] = ""
             if index == position:
                 m_ind = index
         brands[m_ind] = "*"
-        
+
         print("\x1b[10A\r\x1b[J", end="")
         print(f"this is the main menu, you can go to the store, play the game, save your game or load your games!!"\
               f"\n{brands[0]}[store]  {brands[1]}[play]  {brands[2]}[save]  {brands[3]}[load]") 
-          
-        time.sleep(0.2)
         
-        action = keyboard.read_key()
+        listener()
 
-        if action == "flecha derecha":
-            if position == 3:
-                position = 0
-            else:
-                position += 1
-        elif action == "flecha izquierda":
-            if position == 0:
-                position = 3
-            else:
-                position -= 1
-        
-        elif action == "enter" and position == 0:
-            main_store(dataplayer = dataplayer, items=items)
-        
-        # * elif action == "enter" and position == 1:
+        time.sleep(0.01)
+        if enter_was_pressed and position == 0:
+            enter_was_pressed = False
+            position = 0
+            main_store(dataplayer=dataplayer, items=items)
+
+#---------------------------------------------------------------------------------------------------------------
+        # * esto es un parche para que al ser presionada la opcion player que no esta programada aun, la variable 
+        # * de estado enter_was_pressed no se quede activada por no cumplirse ninguna condicional que la 
+        # *  haga falsa. el que borre esto es marico 
+
+        if enter_was_pressed and position == 1:
+            enter_was_pressed = False
             # ? aqui falta la funcion que ejecute el juego principal
-        
-        elif action == "enter" and position == 2:
+ #---------------------------------------------------------------------------------------------------------------   
+     
+        elif enter_was_pressed and position == 2:
+            enter_was_pressed = False
+            position = 0
             savegame(dataplayer=dataplayer)
 
-        elif action == "enter" and position == 3:
+        elif enter_was_pressed and position == 3:
+            enter_was_pressed = False
+            position = 0
             loadgame()
-            
+
 start(dataplayer=dataplayer, items=items)
+
+# * nota: el codigo no se entiende una vrga, arreglar eso 
 
 
                
