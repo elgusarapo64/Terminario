@@ -1,5 +1,6 @@
+ricolinidad = 100
 class porno:
-    ricolinidad = 100
+    ricolinidad = ricolinidad
 
     def ver_porno(self,tamañodepene,tamañodepechuga,mouse):
         self.tamañodepene = tamañodepene
@@ -15,5 +16,5 @@ class mouse:
 accederaloselementosdelporno = porno()
 
 print(accederaloselementosdelporno.ricolinidad)
-accederaloselementosdelporno.ver_porno(20,30)
+accederaloselementosdelporno.ver_porno(20,30,3)
     

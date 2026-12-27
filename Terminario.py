@@ -25,19 +25,27 @@ def save_data(namedatafile, savedata):
     return
 
 def loadgame():
-    print("\x1b[10A\r\x1b[J", end="")
-    while msvcrt.kbhit():
-        msvcrt.getch()
-    
-    time.sleep(0.2)
-    DP_file = input("enter the name of the game you want to load (or enter \"exit\" to quit):\n")
-    if DP_file.lower() == "exit":
-        return
-    DP_file = Path("./saved_games_f/" + DP_file)
-    if str(DP_file)[-5:] != ".json":
-        DP_file = Path(str(DP_file) + ".json")
-    dataplayer = get_data(namedatafile=DP_file)
-    return dataplayer
+    while True:
+        print("\x1b[10A\r\x1b[J", end="")
+        while msvcrt.kbhit():
+            msvcrt.getch()
+        time.sleep(0.2)
+        DP_file = input("enter the name of the game you want to load (or enter \"exit\" to quit):\n")
+        if DP_file.lower() == "exit":
+            return
+        
+        try: 
+            DP_file = Path("./saved_games_f/" + DP_file)
+            if str(DP_file)[-5:] != ".json":
+                DP_file = Path(str(DP_file) + ".json")
+            dataplayer = get_data(namedatafile=DP_file)
+            return dataplayer
+        
+        except FileNotFoundError:
+            print("\x1b[10A\r\x1b[J", end="")
+            print("Save data not found, please, try again...")
+            time.sleep(2)
+            
 
 def savegame(dataplayer):
     print("\x1b[10A\r\x1b[J", end="")
